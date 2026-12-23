@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guest Wi-Fi | Captive Portal</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons for crisp UI icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.4s ease-out forwards',
+                        'pulse-slow': 'pulse 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(8px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Subtle animated mesh/gradient background */
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 45%, #0f172a 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: 0;
+            opacity: 0.35;
+            pointer-events: none;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="text-slate-100 font-sans antialiased flex flex-col items-center justify-center p-4 sm:p-6 relative">
+
+    <!-- Ambient Background Blobs -->
+    <div class="blob bg-sky-500 w-72 h-72 sm:w-96 sm:h-96 -top-20 -left-20"></div>
+    <div class="blob bg-indigo-600 w-80 h-80 sm:w-[28rem] sm:h-[28rem] -bottom-24 -right-24"></div>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-md z-10 my-auto">
+        <div class="glass-card rounded-3xl p-6 sm:p-8 transition-all duration-300">
+
+            <!-- Brand Header -->
+            <div class="flex items-center justify-between mb-6 pb-4 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                        <i data-lucide="wifi" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-sm font-semibold tracking-wide text-white uppercase">SkyNet Guest</h1>
+                        <p class="text-xs text-slate-400">Free High-Speed Wi-Fi</p>
+                    </div>
+                </div>
+                <span id="header-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800/80 text-slate-300 border border-white/10">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                    Offline
+                </span>
+            </div>
+
+            <!-- Inline Notification Banner (Replaces alert) -->
+            <div id="toast-message" class="hidden mb-4 p-3 rounded-xl text-xs font-medium flex items-center gap-2 bg-rose-500/15 border border-rose-500/30 text-rose-200 animate-fade-in">
+                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-rose-400"></i>
+                <span id="toast-text">Please accept the Terms of Service to continue.</span>
+            </div>
+
+            <!-- VIEW 1: Login / Connect Screen -->
+            <section id="view-login" class="animate-fade-in">
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl font-bold text-white tracking-tight mb-2">Guest Wi-Fi</h2>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Complimentary 1-hour high-speed internet access.
+                    </p>
+                </div>
+
+                <!-- Terms Checkbox -->
+                <div class="space-y-4 mb-6">
+                    <label class="flex items-start gap-3 p-3 rounded-xl bg-white/5 border border-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                        <input
+                            type="checkbox"
+                            id="tos-checkbox"
+                            required
+                            checked
+                            class="mt-0.5 w-4 h-4 rounded border-slate-500 text-sky-500 focus:ring-sky-500 bg-slate-800 cursor-pointer"
+                        >
+                        <span class="text-xs text-slate-300 leading-relaxed">
+                            I agree to the <a href="#" onclick="event.preventDefault(); showToast('Acceptable Use: No illegal downloads, spam, or network abuse allowed.', 'info');" class="text-sky-400 hover:underline font-medium">Terms of Service and Acceptable Use Policy</a>
+                        </span>
+                    </label>
+                </div>
+
+                <!-- Connect Button -->
+                <button
+                    id="btn-connect"
+                    class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                    <span>Connect Now (1-Hour Session)</span>
+                </button>
+            </section>
+
+            <!-- VIEW 2: Active Session Dashboard -->
+            <section id="view-active" class="hidden animate-fade-in">
+                <!-- Connection Status & Timer -->
+                <div class="text-center mb-6">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-medium mb-4">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                        </span>
+                        Connected &amp; Active
+                    </div>
+
+                    <p class="text-xs uppercase tracking-wider text-slate-400 font-medium mb-1">Time Remaining</p>
+                    <div id="timer-display" class="text-5xl sm:text-6xl font-bold text-white tracking-tight tabular-nums drop-shadow-sm">
+                        01:00:00
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="mb-6">
+                    <div class="flex justify-between text-xs text-slate-400 mb-1.5">
+                        <span>Session Progress</span>
+                        <span id="progress-percent" class="tabular-nums font-medium text-sky-400">100%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-900/70 rounded-full overflow-hidden border border-white/5">
+                        <div
+                            id="progress-bar"
+                            class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 rounded-full transition-all duration-500 ease-linear"
+                            style="width: 100%;"
+                        ></div>
+                    </div>
+                    <p id="expiry-warning" class="hidden text-xs text-amber-300 mt-2 text-center font-medium animate-pulse">
+                        Session expiring soon! You will be disconnected automatically.
+                    </p>
+                </div>
+
+                <!-- Session Metrics Grid -->
+                <div class="grid grid-cols-2 gap-3 mb-6">
+                    <div class="p-3 rounded-2xl bg-slate-900/50 border border-white/5">
+                        <div class="flex items-center gap-1.5 text-slate-400 text-xs mb-1">
+                            <i data-lucide="globe" class="w-3.5 h-3.5 text-sky-400"></i>
+                            IP Address
+                        </div>
+                        <p id="metric-ip" class="text-sm font-semibold text-white tabular-nums">192.168.10.42</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-900/50 border border-white/5">
+                        <div class="flex items-center gap-1.5 text-slate-400 text-xs mb-1">
+                            <i data-lucide="cpu" class="w-3.5 h-3.5 text-indigo-400"></i>
+                            MAC Address
+                        </div>
+                        <p id="metric-mac" class="text-xs sm:text-sm font-semibold text-white tabular-nums">A4:C3:F0:88:21:9B</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-900/50 border border-white/5">
+                        <div class="flex items-center gap-1.5 text-slate-400 text-xs mb-1">
+                            <i data-lucide="arrow-down-up" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            Data Used
+                        </div>
+                        <p id="metric-data" class="text-sm font-semibold text-white tabular-nums">0.00 MB</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-900/50 border border-white/5">
+                        <div class="flex items-center gap-1.5 text-slate-400 text-xs mb-1">
+                            <i data-lucide="gauge" class="w-3.5 h-3.5 text-amber-400"></i>
+                            Speed
+                        </div>
+                        <p id="metric-speed" class="text-sm font-semibold text-white tabular-nums">148.5 Mbps</p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="space-y-2.5">
+                    <button
+                        id="btn-disconnect"
+                        class="w-full py-3 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-200 font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    >
+                        <i data-lucide="power" class="w-4 h-4"></i>
+                        <span>Disconnect Now</span>
+                    </button>
+
+                    <!-- Demo Fast-Forward Button -->
+                    <button
+                        id="btn-fast-forward"
+                        class="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                        title="Jump to the final 5 seconds to test auto-disconnect"
+                    >
+                        <i data-lucide="fast-forward" class="w-3.5 h-3.5 text-sky-400"></i>
+                        <span>Fast Forward / Test Expiry (Jump to 5s)</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- VIEW 3: Disconnected / Session Expired Screen -->
+            <section id="view-expired" class="hidden animate-fade-in text-center">
+                <div class="w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mx-auto mb-5">
+                    <i data-lucide="wifi-off" class="w-8 h-8 text-rose-400"></i>
+                </div>
+
+                <h2 id="expired-title" class="text-2xl font-bold text-white tracking-tight mb-2">Session Expired</h2>
+                <p id="expired-subtitle" class="text-sm text-slate-300 leading-relaxed mb-6">
+                    Your 1-hour Wi-Fi session has ended and your device has been automatically disconnected from the network.
+                </p>
+
+                <!-- Session Summary Card -->
+                <div class="bg-slate-900/50 border border-white/10 rounded-2xl p-4 mb-6 text-left space-y-3">
+                    <div class="flex items-center justify-between text-sm pb-2 border-b border-white/5">
+                        <span class="text-slate-400">Session Duration</span>
+                        <span id="summary-duration" class="font-semibold text-white tabular-nums">1h 00m 00s</span>
+                    </div>
+                    <div class="flex items-center justify-between text-sm pb-2 border-b border-white/5">
+                        <span class="text-slate-400">Simulated Data Used</span>
+                        <span id="summary-data" class="font-semibold text-sky-400 tabular-nums">0.00 MB</span>
+                    </div>
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="text-slate-400">Disconnect Reason</span>
+                        <span id="summary-reason" class="font-medium text-rose-300 text-xs px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/20">Time Limit Reached</span>
+                    </div>
+                </div>
+
+                <button
+                    id="btn-reconnect"
+                    class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                    <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                    <span>Reconnect / Start New Session</span>
+                </button>
+            </section>
+
+        </div>
+
+        <!-- Footer Note -->
+        <footer class="mt-6 text-center px-4">
+            <p class="text-[11px] text-slate-400/80 leading-relaxed">
+                Frontend captive portal simulation • Session timer persists via <code class="text-slate-300">localStorage</code>.<br>
+                No real network traffic is controlled or collected.
+            </p>
+        </footer>
+    </main>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Configuration Constants
+        const SESSION_DURATION_MS = 60 * 60 * 1000; // 1 hour (3,600,000 ms)
+        const STORAGE_KEY = 'skynet_guest_wifi_session';
+
+        // DOM Elements
+        const views = {
+            login: document.getElementById('view-login'),
+            active: document.getElementById('view-active'),
+            expired: document.getElementById('view-expired'),
+        };
+        const headerBadge = document.getElementById('header-badge');
+        const toastEl = document.getElementById('toast-message');
+        const toastText = document.getElementById('toast-text');
+
+        // Login elements
+        const tosCheckbox = document.getElementById('tos-checkbox');
+        const btnConnect = document.getElementById('btn-connect');
+
+        // Active dashboard elements
+        const timerDisplay = document.getElementById('timer-display');
+        const progressBar = document.getElementById('progress-bar');
+        const progressPercent = document.getElementById('progress-percent');
+        const expiryWarning = document.getElementById('expiry-warning');
+        const metricIp = document.getElementById('metric-ip');
+        const metricMac = document.getElementById('metric-mac');
+        const metricData = document.getElementById('metric-data');
+        const metricSpeed = document.getElementById('metric-speed');
+        const btnDisconnect = document.getElementById('btn-disconnect');
+        const btnFastForward = document.getElementById('btn-fast-forward');
+
+        // Expired view elements
+        const expiredTitle = document.getElementById('expired-title');
+        const expiredSubtitle = document.getElementById('expired-subtitle');
+        const summaryDuration = document.getElementById('summary-duration');
+        const summaryData = document.getElementById('summary-data');
+        const summaryReason = document.getElementById('summary-reason');
+        const btnReconnect = document.getElementById('btn-reconnect');
+
+        // Runtime State
+        let timerInterval = null;
+        let currentSession = null;
+        let toastTimeout = null;
+
+        /**
+         * Displays an inline toast message without using alert().
+         */
+        function showToast(message, type = 'error') {
+            toastText.textContent = message;
+            toastEl.classList.remove('hidden', 'bg-rose-500/15', 'border-rose-500/30', 'text-rose-200', 'bg-sky-500/15', 'border-sky-500/30', 'text-sky-200');
+            if (type === 'info') {
+                toastEl.classList.add('bg-sky-500/15', 'border-sky-500/30', 'text-sky-200');
+            } else {
+                toastEl.classList.add('bg-rose-500/15', 'border-rose-500/30', 'text-rose-200');
+            }
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.add('hidden');
+            }, 4000);
+        }
+
+        /**
+         * Updates the visible view and top-right status badge.
+         */
+        function switchView(viewName) {
+            Object.values(views).forEach(v => v.classList.add('hidden'));
+            views[viewName].classList.remove('hidden');
+
+            if (viewName === 'active') {
+                headerBadge.innerHTML = `
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    Connected
+                `;
+                headerBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+            } else if (viewName === 'expired') {
+                headerBadge.innerHTML = `
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                    Disconnected
+                `;
+                headerBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30';
+            } else {
+                headerBadge.innerHTML = `
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                    Offline
+                `;
+                headerBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800/80 text-slate-300 border border-white/10';
+            }
+        }
+
+        /**
+         * Generates a random simulated IP address in the local subnet.
+         */
+        function generateIP() {
+            return `192.168.10.${Math.floor(Math.random() * 200) + 10}`;
+        }
+
+        /**
+         * Generates a random simulated MAC address.
+         */
+        function generateMAC() {
+            const hex = '0123456789ABCDEF';
+            const segments = [];
+            for (let i = 0; i < 6; i++) {
+                segments.push(hex[Math.floor(Math.random() * 16)] + hex[Math.floor(Math.random() * 16)]);
+            }
+            return segments.join(':');
+        }
+
+        /**
+         * Formats milliseconds into HH:MM:SS.
+         */
+        function formatTime(ms) {
+            const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+            const hrs = Math.floor(totalSeconds / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            const secs = totalSeconds % 60;
+            return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
+        }
+
+        /**
+         * Formats milliseconds into readable duration (e.g., "1h 00m 00s" or "12m 34s").
+         */
+        function formatDurationSummary(ms) {
+            const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+            const hrs = Math.floor(totalSeconds / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            const secs = totalSeconds % 60;
+            if (hrs > 0) {
+                return `${hrs}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+            }
+            return `${mins}m ${String(secs).padStart(2, '0')}s`;
+        }
+
+        /**
+         * Persists the active session object to localStorage.
+         */
+        function saveSession(session) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+            } catch (e) {
+                console.warn('localStorage is unavailable:', e);
+            }
+        }
+
+        /**
+         * Clears the session from localStorage.
+         */
+        function clearSession() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (e) {
+                console.warn('localStorage is unavailable:', e);
+            }
+        }
+
+        /**
+         * Starts a brand new 1-hour session.
+         */
+        function startNewSession() {
+            if (!tosCheckbox.checked) {
+                showToast('Please agree to the Terms of Service to connect.');
+                return;
+            }
+            toastEl.classList.add('hidden');
+
+            const now = Date.now();
+            currentSession = {
+                startTime: now,
+                endTime: now + SESSION_DURATION_MS,
+                ip: generateIP(),
+                mac: generateMAC(),
+                dataUsedMB: 0.05,
+                fastForwarded: false,
+            };
+
+            saveSession(currentSession);
+            activateDashboard();
+        }
+
+        /**
+         * Populates the active dashboard and begins the real-time countdown loop.
+         */
+        function activateDashboard() {
+            metricIp.textContent = currentSession.ip;
+            metricMac.textContent = currentSession.mac;
+            switchView('active');
+
+            if (timerInterval) clearInterval(timerInterval);
+            updateDashboardTick();
+            timerInterval = setInterval(updateDashboardTick, 1000);
+        }
+
+        /**
+         * Runs every second to update countdown, progress bar, and simulated metrics.
+         */
+        function updateDashboardTick() {
+            if (!currentSession) return;
+
+            const now = Date.now();
+            const remainingMs = currentSession.endTime - now;
+
+            if (remainingMs <= 0) {
+                endSession('expired');
+                return;
+            }
+
+            // Update countdown timer
+            timerDisplay.textContent = formatTime(remainingMs);
+
+            // Update progress bar
+            const percent = Math.max(0, Math.min(100, (remainingMs / SESSION_DURATION_MS) * 100));
+            progressBar.style.width = `${percent}%`;
+            progressPercent.textContent = `${Math.ceil(percent)}%`;
+
+            // Visual warning when under 5 minutes (or fast-forwarded)
+            if (remainingMs <= 5 * 60 * 1000) {
+                progressBar.className = 'h-full bg-gradient-to-r from-rose-500 to-amber-400 rounded-full transition-all duration-500 ease-linear';
+                expiryWarning.classList.remove('hidden');
+            } else {
+                progressBar.className = 'h-full bg-gradient-to-r from-sky-400 to-emerald-400 rounded-full transition-all duration-500 ease-linear';
+                expiryWarning.classList.add('hidden');
+            }
+
+            // Simulate subtle data usage & speed fluctuation
+            currentSession.dataUsedMB += (Math.random() * 0.45) + 0.08;
+            const speedMbps = (135 + Math.random() * 45).toFixed(1);
+            metricData.textContent = `${currentSession.dataUsedMB.toFixed(2)} MB`;
+            metricSpeed.textContent = `${speedMbps} Mbps`;
+
+            saveSession(currentSession);
+        }
+
+        /**
+         * Ends the session either automatically (expired) or manually (disconnected).
+         */
+        function endSession(reason = 'expired') {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+
+            const elapsedMs = currentSession
+                ? (reason === 'expired' && currentSession.fastForwarded
+                    ? SESSION_DURATION_MS
+                    : Math.min(SESSION_DURATION_MS, Date.now() - currentSession.startTime))
+                : 0;
+            const finalData = currentSession ? currentSession.dataUsedMB.toFixed(2) : '0.00';
+
+            clearSession();
+            currentSession = null;
+
+            if (reason === 'manual') {
+                expiredTitle.textContent = 'Disconnected';
+                expiredSubtitle.textContent = 'You have manually ended your Wi-Fi session. Thank you for using SkyNet Guest.';
+                summaryReason.textContent = 'User Disconnected';
+                summaryReason.className = 'font-medium text-amber-300 text-xs px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/20';
+                summaryDuration.textContent = formatDurationSummary(elapsedMs);
+            } else {
+                expiredTitle.textContent = 'Session Expired';
+                expiredSubtitle.textContent = 'Your 1-hour Wi-Fi session has ended and your device has been automatically disconnected from the network.';
+                summaryReason.textContent = 'Time Limit Reached';
+                summaryReason.className = 'font-medium text-rose-300 text-xs px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/20';
+                summaryDuration.textContent = '1h 00m 00s';
+            }
+
+            summaryData.textContent = `${finalData} MB`;
+            switchView('expired');
+        }
+
+        /**
+         * Demo helper: jumps the timer to the last 5 seconds to preview auto-disconnect.
+         */
+        function fastForwardToExpiry() {
+            if (!currentSession) return;
+            currentSession.endTime = Date.now() + 5000;
+            currentSession.fastForwarded = true;
+            saveSession(currentSession);
+            updateDashboardTick();
+        }
+
+        /**
+         * Checks localStorage on page load to restore an ongoing session.
+         */
+        function restoreSessionIfActive() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    switchView('login');
+                    return;
+                }
+                const saved = JSON.parse(raw);
+                if (saved && saved.endTime) {
+                    currentSession = saved;
+                    if (Date.now() >= saved.endTime) {
+                        endSession('expired');
+                    } else {
+                        activateDashboard();
+                    }
+                } else {
+                    clearSession();
+                    switchView('login');
+                }
+            } catch (e) {
+                clearSession();
+                switchView('login');
+            }
+        }
+
+        // Event Listeners
+        btnConnect.addEventListener('click', startNewSession);
+        btnDisconnect.addEventListener('click', () => endSession('manual'));
+        btnFastForward.addEventListener('click', fastForwardToExpiry);
+        btnReconnect.addEventListener('click', () => {
+            switchView('login');
+        });
+
+        // Boot
+        restoreSessionIfActive();
+    </script>
+</body>
+</html>
